@@ -1,7 +1,3 @@
-"""
-fetch, clean, and commit data to db
-"""
-
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
 
@@ -26,12 +22,15 @@ CREATE TABLE IF NOT EXISTS prices (
     PRIMARY KEY (ticker, date)
 );
 
--- one row per ticker: when we last downloaded it, and how far back we have
 CREATE TABLE IF NOT EXISTS fetch_log (
     ticker       TEXT PRIMARY KEY,
-    start_date   TEXT NOT NULL,   -- earliest date downloaded, YYYY-MM-DD
-    last_fetched TEXT NOT NULL    -- UTC timestamp, e.g. 2026-11-25T18:30:00+00:00
+    start_date   TEXT NOT NULL,   -- earliest date downloaded
+    last_fetched TEXT NOT NULL    -- UTC timestamp
 );
+"""
+
+"""
+fetch, clean, and commit data to db
 """
 
 # how old cached data can get before load_prices downloads it again.
@@ -324,3 +323,33 @@ def load_prices(ticker, start=None, end=None, force=False):
             record_fetch(ticker, fetch_start)
 
     return get_prices(ticker, start, end)
+
+
+# frequency - the db only stores daily rows, so weekly/monthly views are built here
+
+FREQUENCIES = {"daily": None, "weekly": "W", "monthly": "ME"}
+
+
+def resample_prices(df, frequency="daily"):
+    """
+    group daily rows into weekly or monthly bars.
+    frequency is one of FREQUENCIES ('daily' returns df unchanged).
+    each bar is dated by the last trading day in it.
+    """
+    rule = FREQUENCIES.get(frequency)
+    if rule is None or df.empty:
+        return df
+
+    grouped = df.groupby(pd.Grouper(freq=rule))
+    out = grouped.agg({
+        "open": "first",
+        "high": "max",
+        "low": "min",
+        "close": "last",
+        "adj_close": "last",
+        "volume": "sum",
+    })
+    # label each bar with its real last trading day instead of the calendar end
+    out.index = df.index.to_series().groupby(pd.Grouper(freq=rule)).max()
+    out.index.name = "date"
+    return out.dropna(subset=["close"])

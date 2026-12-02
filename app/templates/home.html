@@ -2,10 +2,93 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Temp Title</title>
+  <title>Financial Market Analysis Dashboard</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    form { margin-bottom: 15px; }
+    label { margin-right: 10px; }
+    .error { color: #b00020; }
+    table { border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: right; }
+    .table-box { max-height: 400px; overflow-y: auto; display: inline-block; }
+  </style>
 </head>
 <body>
+  <nav>
+    <a href="{{ url_for('main.home') }}">Home</a> |
+    <a href="{{ url_for('main.analysis') }}">Analysis</a>
+  </nav>
 
+  <h1>Financial Market Analysis Dashboard</h1>
 
+  <form method="get" action="{{ url_for('main.home') }}">
+    <label>Ticker
+      <input type="text" name="ticker" value="{{ form.ticker }}" size="8" required>
+    </label>
+    <label>Start
+      <input type="date" name="start" value="{{ form.start }}">
+    </label>
+    <label>End
+      <input type="date" name="end" value="{{ form.end }}">
+    </label>
+    <label>Frequency
+      <select name="frequency">
+        {% for f in frequencies %}
+          <option value="{{ f }}" {% if f == form.frequency %}selected{% endif %}>{{ f|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Show</button>
+    <button type="submit" name="refresh" value="1">Refresh data</button>
+  </form>
+
+  {% if last_fetched %}
+    <p><small>Data last downloaded: {{ last_fetched.strftime('%Y-%m-%d %H:%M') }} UTC</small></p>
+  {% endif %}
+
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+
+  {% if summary %}
+    <h2>Summary</h2>
+    <table>
+      <tr><th>Start close</th><td>${{ '%.2f'|format(summary.first) }}</td></tr>
+      <tr><th>End close</th><td>${{ '%.2f'|format(summary.last) }}</td></tr>
+      <tr><th>Change</th><td>{{ '%+.2f'|format(summary.change_pct) }}%</td></tr>
+      <tr><th>High</th><td>${{ '%.2f'|format(summary.high) }}</td></tr>
+      <tr><th>Low</th><td>${{ '%.2f'|format(summary.low) }}</td></tr>
+      <tr><th>Avg volume</th><td>{{ '{:,.0f}'.format(summary.avg_volume) }}</td></tr>
+      <tr><th>Rows</th><td>{{ summary.rows }}</td></tr>
+    </table>
+  {% endif %}
+
+  {% if chart %}
+    <h2>Chart</h2>
+    {{ chart|safe }}
+  {% endif %}
+
+  {% if table %}
+    <h2>Prices</h2>
+    <div class="table-box">
+      <table>
+        <tr>
+          <th>Date</th><th>Open</th><th>High</th><th>Low</th>
+          <th>Close</th><th>Adj Close</th><th>Volume</th>
+        </tr>
+        {% for r in table %}
+          <tr>
+            <td>{{ r.date.strftime('%Y-%m-%d') }}</td>
+            <td>{{ '%.2f'|format(r.open) }}</td>
+            <td>{{ '%.2f'|format(r.high) }}</td>
+            <td>{{ '%.2f'|format(r.low) }}</td>
+            <td>{{ '%.2f'|format(r.close) }}</td>
+            <td>{{ '%.2f'|format(r.adj_close) }}</td>
+            <td>{{ '{:,}'.format(r.volume) }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    </div>
+  {% endif %}
 </body>
 </html>
