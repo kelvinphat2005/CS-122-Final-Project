@@ -32,6 +32,14 @@
   </div>
 </form>
 
+<nav class="pills" aria-label="Quick date ranges">
+  <span>Range:</span>
+  {% for r in quick_ranges %}
+    <a href="{{ url_for('main.home', ticker=form.ticker, start=r.start, end=r.end, frequency=form.frequency) }}"
+       class="{{ 'active' if r.start == form.start and r.end == form.end }}">{{ r.label }}</a>
+  {% endfor %}
+</nav>
+
 <nav class="pills" aria-label="Popular tickers">
   <span>Popular:</span>
   {% for t in ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "TSLA", "SPY"] %}
@@ -118,6 +126,42 @@
                 <td class="meta">–</td>
               {% endif %}
               <td>{{ '{:,.0f}'.format(r.volume) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+
+{% if saved_stocks %}
+  <section class="panel">
+    <h2>Saved stocks</h2>
+    <p class="meta">Stocks already downloaded and saved on this computer. These load instantly;
+      saved data older than a day is downloaded again the next time you open it.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Stock</th><th>Saved history</th><th>Trading days</th>
+            <th>Last downloaded</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in saved_stocks %}
+            <tr class="{{ 'focus' if s.ticker == form.ticker }}">
+              <td>
+                <a href="{{ url_for('main.home', ticker=s.ticker, start=form.start, end=form.end, frequency=form.frequency) }}">{{ s.ticker }}</a>
+              </td>
+              <td>{{ s.first_date.strftime('%b %d, %Y') }} – {{ s.last_date.strftime('%b %d, %Y') }}</td>
+              <td>{{ '{:,}'.format(s.rows) }}</td>
+              <td>
+                {% if s.last_fetched %}
+                  {{ s.last_fetched.astimezone().strftime('%b %d, %Y at %I:%M %p') }}
+                {% else %}
+                  –
+                {% endif %}
+              </td>
             </tr>
           {% endfor %}
         </tbody>

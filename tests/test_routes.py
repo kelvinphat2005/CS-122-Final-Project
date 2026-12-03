@@ -28,6 +28,28 @@ def test_home_bad_ticker_and_bad_dates(client):
     assert "Start date must be before end date" in html
 
 
+def test_home_quick_ranges(client):
+    from datetime import date, timedelta
+    html = client.get("/?ticker=AAPL").get_data(as_text=True)
+    for label in ["1M", "6M", "YTD", "1Y", "5Y"]:
+        assert f">{label}</a>" in html
+    one_month_ago = (date.today() - timedelta(days=30)).isoformat()
+    assert f"start={one_month_ago}" in html
+    assert f"start={date.today().year}-01-01" in html     # YTD starts on Jan 1
+
+
+def test_home_saved_stocks(app, client):
+    html = client.get("/?ticker=AAPL").get_data(as_text=True)
+    assert "Saved stocks" in html and "Last downloaded" in html
+    client.get("/?ticker=MSFT")
+    client.get("/?ticker=BADXYZ")                         # bad tickers are never saved
+    with app.app_context():
+        from app import data
+        saved = data.get_saved_stocks()
+    assert sorted(s["ticker"] for s in saved) == ["AAPL", "MSFT"]
+    assert all(s["rows"] > 0 and s["last_fetched"] is not None for s in saved)
+
+
 def test_cache_used_until_refresh(app, client):
     client.get("/analysis?tickers=AAPL")
     client.get("/?ticker=AAPL")

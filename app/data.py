@@ -249,6 +249,38 @@ def get_fetch_log(ticker):
     }
 
 
+def get_saved_stocks():
+    """
+    every ticker stored in the db, most recently downloaded first.
+    returns a list of dicts with: ticker, first_date, last_date, rows,
+    and last_fetched (datetime or None).
+    """
+    rows = get_db().execute(
+        """
+        SELECT prices.ticker, MIN(prices.date), MAX(prices.date), COUNT(*), fetch_log.last_fetched
+        FROM prices
+        LEFT JOIN fetch_log ON fetch_log.ticker = prices.ticker
+        GROUP BY prices.ticker
+        ORDER BY fetch_log.last_fetched DESC
+        """
+    ).fetchall()
+
+    stocks = []
+    for row in rows:
+        last_fetched = None
+        if row[4] is not None:
+            last_fetched = datetime.fromisoformat(row[4])
+
+        stocks.append({
+            "ticker": row[0],
+            "first_date": date.fromisoformat(row[1]),
+            "last_date": date.fromisoformat(row[2]),
+            "rows": row[3],
+            "last_fetched": last_fetched,
+        })
+    return stocks
+
+
 def record_fetch(ticker, start_date):
     """
     remember that we just downloaded this ticker back to start_date.

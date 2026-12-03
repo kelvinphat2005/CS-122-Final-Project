@@ -107,6 +107,23 @@ def num(value, places=0):
 # --------------------------------------------------------------------------- #
 DEFAULT_TICKER = "AAPL"
 
+# quick range buttons on the home page: (label, days back from today)
+# YTD has no fixed length, so it is handled separately in quick_ranges()
+QUICK_RANGES = [("1M", 30), ("6M", 182), ("YTD", None), ("1Y", 365), ("5Y", 5 * 365)]
+
+
+def quick_ranges():
+    """start/end dates for each quick range button, ending today."""
+    today = date.today()
+    ranges = []
+    for label, days in QUICK_RANGES:
+        if label == "YTD":
+            range_start = date(today.year, 1, 1)
+        else:
+            range_start = today - timedelta(days=days)
+        ranges.append({"label": label, "start": range_start.isoformat(), "end": today.isoformat()})
+    return ranges
+
 
 def price_chart(df, ticker):
     """
@@ -198,10 +215,15 @@ def home():
     if ticker:
         log = data.get_fetch_log(ticker)
 
+    # every stock already saved in the database, for the "Saved stocks" panel
+    saved_stocks = data.get_saved_stocks()
+
     return render_template(
         "home.html",
         form=form,
         frequencies=list(data.FREQUENCIES),
+        quick_ranges=quick_ranges(),
+        saved_stocks=saved_stocks,
         error=error,
         chart=chart,
         table=table,
