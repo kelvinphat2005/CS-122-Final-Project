@@ -27,6 +27,7 @@ plotly==7.1.0
 protobuf==7.36.2
 pycparser==3.12
 pyparsing==3.3.3
+pytest==9.2.0
 python-dateutil==4.0.0
 pytz==2026.6
 requests==2.34.2

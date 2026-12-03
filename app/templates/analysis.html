@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Analysis{% endblock %}
+
+{% block content %}
+<h1>Stock analysis</h1>
+<p class="lead">Compare stocks and look at returns, trends, risk and momentum.</p>
+
+<form class="controls" method="get" action="{{ url_for('main.analysis') }}">
+  <label class="wide">Tickers (separate with commas)
+    <input type="text" name="tickers" value="{{ form.tickers }}" required
+           placeholder="e.g. AAPL, MSFT, GOOGL" autocapitalize="characters">
+  </label>
+  <label>Time range
+    <select name="period">
+      {% for p in form.periods %}
+        <option value="{{ p }}" {{ 'selected' if p == form.period }}>{{ p }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>RSI window (days)
+    <input type="number" name="rsi" value="{{ form.rsi }}" min="2" max="50">
+  </label>
+  <fieldset>
+    <legend>Moving averages</legend>
+    {% for m in form.ma_choices %}
+      <label class="check"><input type="checkbox" name="ma" value="{{ m }}" {{ 'checked' if m in form.mas }}> {{ m }}-day</label>
+    {% endfor %}
+    <label class="check"><input type="checkbox" name="volume" value="1" {{ 'checked' if form.show_volume }}> Volume under candlesticks</label>
+  </fieldset>
+  {% if focus %}<input type="hidden" name="focus" value="{{ focus }}">{% endif %}
+  <div class="buttons">
+    <button type="submit">Analyze</button>
+    <button type="submit" name="refresh" value="1" class="secondary"
+            title="Download the newest data from Yahoo Finance instead of using the saved copy">
+      Refresh data
+    </button>
+  </div>
+</form>
+
+{% if ready %}
+  <nav class="pills" aria-label="Stock to analyze in detail">
+    <span>Details for:</span>
+    {% for t in tickers %}
+      <a href="{{ focus_links[t] }}" class="{{ 'active' if t == focus }}">{{ t }}</a>
+    {% endfor %}
+  </nav>
+
+  <section class="cards">
+    <div class="card">
+      <span class="label">Latest close</span>
+      <span class="value">{{ stats['Latest Close']|money }}</span>
+      <span class="sub {{ 'up' if stats['Total Return'] >= 0 else 'down' }}">
+        {{ stats['Total Return']|pct(true) }} over {{ form.period }}
+      </span>
+    </div>
+    <div class="card">
+      <span class="label">Annualized volatility</span>
+      <span class="value">{{ stats['Annualized Volatility']|pct(false, 1) }}</span>
+      <span class="sub">How much the price swings</span>
+    </div>
+    <div class="card">
+      <span class="label">Max drawdown</span>
+      <span class="value">{{ stats['Max Drawdown']|pct(false, 1) }}</span>
+      <span class="sub">Largest drop from a peak</span>
+    </div>
+    <div class="card">
+      <span class="label">RSI ({{ form.rsi }}-day)</span>
+      <span class="value">{{ stats['Latest RSI']|num(1) }}</span>
+      <span class="sub">{{ rsi_label }}</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    {{ charts.price|safe }}
+    <p class="caption">A moving average smooths out daily ups and downs. When the price crosses above
+      a moving average, it can signal an upward trend.</p>
+  </section>
+
+  <section class="panel">
+    {{ charts.candlestick|safe }}
+    <p class="caption">Each candle is one day. Green: the stock closed higher than it opened. Red: it closed lower.</p>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel">
+      {{ charts.histogram|safe }}
+      <p class="caption">A wider spread of daily returns means the stock is more volatile (riskier).</p>
+    </section>
+    <section class="panel">
+      {{ charts.rsi|safe }}
+      <p class="caption">RSI above 70 suggests a stock may be overbought; below 30, oversold.</p>
+    </section>
+  </div>
+
+  <h2>Comparing stocks</h2>
+  {% if charts.compare %}
+    <div class="grid-2">
+      <section class="panel">
+        {{ charts.compare|safe }}
+        <p class="caption">Growth of each stock since the start of the period.</p>
+      </section>
+      <section class="panel">
+        {{ charts.correlation|safe }}
+        <p class="caption">1 = the stocks always move together, 0 = unrelated, −1 = they move in opposite directions.</p>
+      </section>
+    </div>
+  {% else %}
+    <p class="meta">Add a second ticker to compare performance and see how the stocks move together.</p>
+  {% endif %}
+
+  <section class="panel">
+    <h2>Summary statistics ({{ form.period }})</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ticker</th><th>Latest close</th><th>Total return</th><th>Avg daily return</th>
+            <th>Volatility (annual)</th><th>Max drawdown</th><th>High</th><th>Low</th>
+            <th>Avg volume</th><th>RSI</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t, r in summary.iterrows() %}
+            <tr class="{{ 'focus' if t == focus }}">
+              <td><a href="{{ focus_links[t] }}">{{ t }}</a></td>
+              <td>{{ r['Latest Close']|money }}</td>
+              <td class="{{ 'up' if r['Total Return'] >= 0 else 'down' }}">{{ r['Total Return']|pct(true) }}</td>
+              <td>{{ r['Average Daily Return']|pct(true, 3) }}</td>
+              <td>{{ r['Annualized Volatility']|pct }}</td>
+              <td>{{ r['Max Drawdown']|pct }}</td>
+              <td>{{ r['Period High']|money }}</td>
+              <td>{{ r['Period Low']|money }}</td>
+              <td>{{ r['Average Volume']|num }}</td>
+              <td>{{ r['Latest RSI']|num(1) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="buttons downloads">
+      <a class="button secondary" href="{{ summary_csv }}">Download summary (CSV)</a>
+      <a class="button secondary" href="{{ focus_csv }}">Download {{ focus }} data with indicators (CSV)</a>
+    </div>
+    <p class="caption">To save any chart as a PNG, use the camera icon in the chart's toolbar.</p>
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Market Dashboard{% endblock %} · Financial Market Analysis</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('main.plotly_js') }}" charset="utf-8"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.home') }}">📈 Financial Market Analysis</a>
+    <nav>
+      <a href="{{ url_for('main.home') }}" class="{{ 'active' if request.endpoint == 'main.home' }}">Home</a>
+      <a href="{{ url_for('main.analysis') }}" class="{{ 'active' if request.endpoint == 'main.analysis' }}">Analysis</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% if config.DEMO_MODE %}
+      <div class="flash warning">Demo mode: these are simulated prices, not real market data.</div>
+    {% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    Data from Yahoo Finance via yfinance. Historical data for educational purposes only.
+    Past performance does not predict future results, and nothing here is investment advice.
+  </footer>
+</body>
+</html>
