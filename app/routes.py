@@ -111,17 +111,36 @@ DEFAULT_TICKER = "AAPL"
 def price_chart(df, ticker):
     """
     closing price line with a volume bar chart underneath, as an HTML snippet.
-    use plotly for interactive charts like zoom and pan
+    use plotly for interactive charts like zoom and pan.
+    styled to match the analysis page; plotly.js itself is loaded by base.html.
     """
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True,
-                        row_heights=[0.7, 0.3], vertical_spacing=0.05)
-    fig.add_trace(go.Scatter(x=df.index, y=df["close"], name="Close"), row=1, col=1)
-    fig.add_trace(go.Bar(x=df.index, y=df["volume"], name="Volume"), row=2, col=1)
-    fig.update_layout(title=f"{ticker} price and volume", height=550,
-                      showlegend=False, margin=dict(l=40, r=20, t=50, b=30))
-    fig.update_yaxes(title_text="Price ($)", row=1, col=1)
+                        row_heights=[0.72, 0.28], vertical_spacing=0.04)
+    fig.add_trace(go.Scatter(
+        x=df.index, y=df["close"], name="Close",
+        line=dict(color=viz.PRICE_COLOR, width=2),
+        fill="tozeroy", fillcolor="rgba(37,125,224,0.08)",
+        hovertemplate="$%{y:,.2f}",
+    ), row=1, col=1)
+    up_day = df["close"] >= df["open"]
+    # set bar width from the typical gap between rows (in ms); otherwise one
+    # short gap (e.g. a partial month at the end) makes every bar a hairline
+    gaps = df.index.to_series().diff().dropna()
+    bar_width = gaps.median().total_seconds() * 1000 * 0.7 if len(gaps) else None
+    fig.add_trace(go.Bar(
+        x=df.index, y=df["volume"], name="Volume", width=bar_width,
+        marker_color=[viz.UP_COLOR if u else viz.DOWN_COLOR for u in up_day],
+        opacity=0.7, hovertemplate="%{y:,.0f}",
+    ), row=2, col=1)
+
+    # zoom the price axis to the data instead of starting at $0
+    low, high = df["close"].min(), df["close"].max()
+    pad = (high - low) * 0.08 or high * 0.05
+    fig.update_yaxes(range=[low - pad, high + pad], tickprefix="$", row=1, col=1)
     fig.update_yaxes(title_text="Volume", row=2, col=1)
-    return fig.to_html(full_html=False, include_plotlyjs="cdn")
+    fig.update_layout(showlegend=False, xaxis_rangeslider_visible=False)
+    fig = viz._style(fig, f"{ticker} price and volume", height=560)
+    return viz.to_html(fig)
 
 
 @bp.route("/")

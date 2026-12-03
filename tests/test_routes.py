@@ -9,7 +9,7 @@ def test_home_default_page(client):
     r = client.get("/")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    assert "AAPL" in html and "Summary" in html
+    assert "AAPL" in html and "Latest close" in html and "Daily prices" in html
     assert html.count("plotly-graph-div") == 1          # price + volume chart
 
 
