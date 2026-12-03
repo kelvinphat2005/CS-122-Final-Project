@@ -1,5 +1,7 @@
 # Financial Market Analysis Dashboard
 
+> **To run the app, see [How to Run](#how-to-run).** It needs Python 3.12 or newer and takes about 3 minutes to set up.
+
 ## Authors
 - Kelvin Phat
 - Jonah Wong
@@ -80,30 +82,61 @@ Once stock data has been collected and stored, our tool will use **pandas** and 
 #### Limitations
 This tool analyzes **historical** data only and is intended for educational purposes. Past performance does not predict future results, and the tool does not provide investment advice.
 
-# Project Setup
+# How to Run
 
-## Environment Creation
+These steps are written for **macOS** (Windows differences are noted). Run every command in **Terminal**.
+
+### 1. Get the code
 ```bash
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+git clone https://github.com/kelvinphat2005/CS-122-Final-Project.git
+cd CS-122-Final-Project
+```
+
+### 2. Create an environment with Python 3.12 or newer
+The pinned packages (pandas 3, NumPy 2.5) need **Python 3.12+**. The `python3` that ships with macOS is 3.9, which is too old. Use **either** option:
+
+**Option A: conda** (Anaconda / Miniconda)
+```bash
+conda create -n market-dashboard python=3.12 -y
+conda activate market-dashboard
 pip install -r requirements.txt
 ```
 
-## Running the App
+**Option B: venv** (needs Python 3.12+ from [python.org](https://www.python.org/downloads/) or `brew install python@3.12`)
 ```bash
-python run.py                   # serves at http://127.0.0.1:5000
+python3.12 -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
 ```
+Check the version with `python --version` after activating; it should say 3.12 or higher.
 
-No internet connection? Run in demo mode, which gives the Analysis page simulated prices instead of Yahoo Finance (the Home page still needs internet):
+### 3. Start the app
 ```bash
-DEMO=1 python run.py            # Windows (PowerShell): $env:DEMO="1"; python run.py
+python run.py
 ```
+Then open **http://127.0.0.1:5001** in a browser.
 
-## Running the Tests
+- **Home page** (`/`): enter a ticker such as `AAPL`, choose dates and a frequency, click **Show**.
+- **Analysis page** (`/analysis`): enter tickers such as `AAPL, MSFT, GOOGL`, click **Analyze**.
+
+The first lookup of each stock downloads its history from Yahoo Finance (a few seconds); after that it loads from the local SQLite cache in `instance/main.db`. Stop the app with **Ctrl+C**.
+
+### 4. Run the tests (optional)
 ```bash
 pytest
 ```
-The tests replace Yahoo Finance with simulated data, so they run offline.
+All tests should pass. They replace Yahoo Finance with simulated data, so they run offline.
+
+### Troubleshooting
+| Problem | Fix |
+|---|---|
+| `ERROR: No matching distribution found for numpy==2.5.4` (or pandas) | Your Python is older than 3.12. Recreate the environment with Option A or B above. |
+| `command not found: python` | Activate the environment first (step 2), or use `python3`. |
+| `Address already in use` | Another program is using port 5001. Run `PORT=5002 python run.py` and open http://127.0.0.1:5002. |
+| "No data found" for every stock | Check the internet connection, then click **Refresh data**. |
+| No internet at all | `DEMO=1 python run.py` gives the Analysis page simulated prices (the Home page still needs internet). |
+
+The app uses port **5001** instead of Flask's usual 5000 because macOS's AirPlay Receiver occupies port 5000.
 
 # Using the App
 
